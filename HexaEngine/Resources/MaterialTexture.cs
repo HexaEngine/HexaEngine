@@ -19,6 +19,7 @@
 
         public void Initialize(Texture2D texture, ISamplerState sampler)
         {
+            if (initialized) return;
             Texture = texture;
             ShaderResourceView = texture.SRV!;
             Sampler = sampler;
@@ -27,6 +28,7 @@
 
         protected override void ReleaseResources()
         {
+            if (!initialized) return;
             initialized = false;
             Texture.Dispose();
             ShaderResourceView?.Dispose();
