@@ -1,29 +1,24 @@
 ﻿namespace HexaEngine.Core.IO
 {
     using Hexa.NET.Logging;
-    using HexaEngine.Core.IO.Binary.Archives;
     using System;
     using System.Buffers.Binary;
     using System.Collections.Generic;
     using System.Diagnostics.CodeAnalysis;
     using System.IO;
     using System.IO.Hashing;
-    using System.Linq;
     using System.Runtime.InteropServices;
-    using System.Text;
-    using System.Text.RegularExpressions;
 
     /// <summary>
     /// Provides utility methods for interacting with the file system.
     /// </summary>
     public static class FileSystem
     {
-        private static readonly List<AssetArchive> bundles = new();
-        private static readonly Dictionary<string, string> fileIndices = new(PathComparer.Instance);
-        private static readonly HashSet<string> fileIndicesHashes = new(PathComparer.Instance);
-        private static readonly List<string> sources = new();
+        private static readonly LooseFileSystemLayer looseFiles = new();
+        private static readonly ArchiveFileSystemLayer archives = new();
 
-        private static readonly List<FileSystemWatcher> watchers = new();
+        // asked in this order.
+        private static readonly FileSystemLayer[] layers = [looseFiles, archives];
 
         private static readonly ManualResetEventSlim initLock = new(false);
 
@@ -77,20 +72,12 @@
         /// </summary>
         public static void Initialize()
         {
-            AddFileSystemWatcher("assets\\");
+            looseFiles.FileChanged += FileSystemLayerChanged;
 
-            // Load asset bundles and populate the bundleAssets list
-            string[] bundlePaths = Directory.GetFiles("assets\\", "*.assets", SearchOption.TopDirectoryOnly);
-
-            for (int i = 0; i < bundlePaths.Length; i++)
+            for (int i = 0; i < layers.Length; i++)
             {
-                string file = bundlePaths[i];
-                AssetArchive archive = new(file, AssetArchiveMode.OpenRead);
-                bundles.Add(archive);
+                layers[i].Initialize();
             }
-
-            // Create file indices for the files in the "assets" directory and its subdirectories
-            IndexSource("assets/");
 
             Initialized?.Invoke();
 
@@ -104,69 +91,13 @@
         public static void Refresh()
         {
             initLock.Reset();
-            // Clear existing file indices
-            fileIndices.Clear();
-            fileIndicesHashes.Clear();
-
-            IndexSource("assets/");
-
-            // Create file indices for the files in additional sources
-            for (int i = 0; i < sources.Count; i++)
-            {
-                string source = sources[i];
-                IndexSource(source);
-            }
+            looseFiles.Refresh();
 
             Refreshed?.Invoke();
             initLock.Set();
         }
 
-        private static void IndexSource(string source)
-        {
-            string[] directories = Directory.GetDirectories(source, "*", SearchOption.TopDirectoryOnly);
-            for (int j = 0; j < directories.Length; j++)
-            {
-                string dir = directories[j];
-                var name = Path.GetFileName(dir);
-                string[] files = Directory.GetFiles(dir, "*.*", SearchOption.AllDirectories);
-                for (int ii = 0; ii < files.Length; ii++)
-                {
-                    string file = files[ii];
-                    var abs = Path.GetFullPath(file);
-                    var rel = Path.GetRelativePath(dir, abs);
-                    var path = $"{name}:{rel}";
-
-                    if (fileIndices.TryAdd(path, abs))
-                    {
-                        fileIndicesHashes.Add(path);
-                    }
-                }
-            }
-        }
-
-        private static void AddFileSystemWatcher(string path)
-        {
-            FileSystemWatcher watcher = new(path);
-            watcher.EnableRaisingEvents = true;
-            watcher.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.Attributes | NotifyFilters.CreationTime | NotifyFilters.Security;
-            watcher.IncludeSubdirectories = true;
-            watcher.Changed += FileSystemWatcherChanged;
-            watchers.Add(watcher);
-        }
-
-        private static void RemoveFileSystemWatcher(string path)
-        {
-            var watcher = watchers.Find(x => x.Path == path);
-            if (watcher == null)
-            {
-                return;
-            }
-            watcher.Changed -= FileSystemWatcherChanged;
-            watcher.Dispose();
-            watchers.Remove(watcher);
-        }
-
-        private static void FileSystemWatcherChanged(object sender, System.IO.FileSystemEventArgs e)
+        private static void FileSystemLayerChanged(FileSystemLayer layer, System.IO.FileSystemEventArgs e)
         {
             // we don't care about directories.
             if (Path.EndsInDirectorySeparator(e.FullPath))
@@ -216,7 +147,7 @@
                             return;
                         }
 
-                        var renamed = new RenamedEventArgs(relativePathOld, relativePath);
+                        RenamedEventArgs renamed = new(relativePathOld, relativePath);
                         args = renamed;
                         FileRenamed?.Invoke(renamed);
                     }
@@ -247,12 +178,8 @@
             }
 
             initLock.Reset();
-            sources.Add(source);
-
-            IndexSource(source);
+            looseFiles.AddSource(source);
             initLock.Set();
-
-            AddFileSystemWatcher(source);
 
             SourceAdded?.Invoke(source);
         }
@@ -268,9 +195,7 @@
                 return false;
             }
 
-            RemoveFileSystemWatcher(source);
-
-            if (sources.Remove(source))
+            if (looseFiles.RemoveSource(source))
             {
                 Refresh();
                 SourceRemoved?.Invoke(source);
@@ -293,24 +218,16 @@
                 return false;
             }
 
-            var realPath = Path.GetRelativePath("./", Path.GetFullPath(path));
-
-            if (string.IsNullOrWhiteSpace(realPath))
+            AssetPath assetPath = new(path);
+            for (int i = 0; i < layers.Length; i++)
             {
-                return false;
+                if (layers[i].Exists(assetPath))
+                {
+                    return true;
+                }
             }
 
-            realPath = realPath.Replace(@"\\", @"\");
-
-            if (fileIndicesHashes.Contains(realPath))
-            {
-                return true;
-            }
-            else
-            {
-                var rel = Path.GetRelativePath("assets/", realPath);
-                return GetArchiveEntry(rel) != default;
-            }
+            return false;
         }
 
         /// <summary>
@@ -375,18 +292,7 @@
         /// <returns>The relative path of the specified path.</returns>
         public static string GetRelativePath(string path)
         {
-            initLock.Wait();
-            for (int i = 0; i < sources.Count; i++)
-            {
-                var rel = Path.GetRelativePath(sources[i], path);
-                if (rel == path)
-                {
-                    continue;
-                }
-
-                return rel;
-            }
-            return path;
+            return TryGetRelativePath(path, out var relativePath) ? relativePath : path;
         }
 
         /// <summary>
@@ -398,18 +304,7 @@
         public static bool TryGetRelativePath(string path, [NotNullWhen(true)] out string? relativePath)
         {
             initLock.Wait();
-            for (int i = 0; i < sources.Count; i++)
-            {
-                var rel = Path.GetRelativePath(sources[i], path);
-                if (rel == path)
-                {
-                    continue;
-                }
-                relativePath = rel;
-                return true;
-            }
-            relativePath = null;
-            return false;
+            return looseFiles.TryGetRelativePath(path, out relativePath);
         }
 
         /// <summary>
@@ -419,29 +314,13 @@
         /// <returns>A <see cref="VirtualStream"/> for reading the file.</returns>
         public static VirtualStream OpenRead(AssetPath path)
         {
-            initLock.Wait();
+            if (TryOpenRead(path, out var stream))
+            {
+                return stream;
+            }
 
-            if (fileIndices.TryGetValue(path.Raw, out string? value))
-            {
-                var fs = File.Open(value, FileMode.Open, FileAccess.Read, FileShare.Read);
-
-                return new(fs, 0, fs.Length);
-            }
-            else if (!path.HasNamespace && File.Exists(path.Raw))
-            {
-                var fs = File.Open(path.Raw, FileMode.Open, FileAccess.Read, FileShare.Read);
-                return new(fs, 0, fs.Length);
-            }
-            else
-            {
-                var asset = GetArchiveEntry(path);
-                if (asset == default)
-                {
-                    LoggerFactory.GetLogger(nameof(FileSystem)).Error($"File not found exception: {path.Path}");
-                    throw new FileNotFoundException(path.Raw);
-                }
-                return asset.GetStream();
-            }
+            LoggerFactory.GetLogger(nameof(FileSystem)).Error($"File not found exception: {path.Path}");
+            throw new FileNotFoundException(path.Raw);
         }
 
         /// <summary>
@@ -453,63 +332,17 @@
         public static bool TryOpenRead(AssetPath path, [NotNullWhen(true)] out VirtualStream? stream)
         {
             initLock.Wait();
-            if (fileIndices.TryGetValue(path.Raw, out string? value))
+            for (int i = 0; i < layers.Length; i++)
             {
-                var fs = File.OpenRead(value);
-                stream = new(fs, 0, fs.Length);
-                return true;
-            }
-            else if (!path.HasNamespace && File.Exists(path.Raw))
-            {
-                var fs = File.OpenRead(path.Raw);
-                stream = new(fs, 0, fs.Length);
-                return true;
-            }
-            else
-            {
-                var asset = GetArchiveEntry(path);
-                if (asset == default)
+                stream = layers[i].OpenRead(path);
+                if (stream is not null)
                 {
-                    stream = default;
-                    return false;
+                    return true;
                 }
-
-                stream = asset.GetStream();
-                return true;
             }
-        }
 
-        public static Regex CreateRegexPattern(string pattern)
-        {
-            // prepare the pattern to the form appropriate for Regex class
-            StringBuilder sb = new(pattern);
-            // remove superflous occurences of  "?*" and "*?"
-            sb.Replace("?*", "*");
-            sb.Replace("*?", "*");
-
-            // remove superflous occurences of asterisk '*'
-            sb.Replace("**", "*");
-
-            // if only asterisk '*' is left, the mask is ".*"
-            if (sb.Equals("*"))
-            {
-                pattern = ".*";
-            }
-            else
-            {
-                // replace '.' with "\."
-                sb.Replace(".", "\\.");
-                // replaces all occurrences of '*' with ".*"
-                sb.Replace("*", ".*[^\\.]");
-                // replaces all occurrences of '?' with '.*'
-                sb.Replace("?", ".");
-                // add "\b" to the beginning and end of the pattern
-                sb.Insert(0, "\\b");
-                sb.Append("\\b");
-                sb.Append('$');
-                pattern = sb.ToString();
-            }
-            return new Regex(pattern, RegexOptions.IgnoreCase | RegexOptions.Compiled);
+            stream = default;
+            return false;
         }
 
         /// <summary>
@@ -520,11 +353,11 @@
         public static IEnumerable<string> GetFiles(AssetPath path)
         {
             initLock.Wait();
-            foreach (var file in fileIndices)
+            for (int i = 0; i < layers.Length; i++)
             {
-                if (file.Key.StartsWith(path.Raw))
+                foreach (var file in layers[i].GetFiles(path))
                 {
-                    yield return file.Key;
+                    yield return file;
                 }
             }
         }
@@ -537,13 +370,12 @@
         /// <returns>An array of file paths.</returns>
         public static IEnumerable<string> GetFiles(AssetPath path, string pattern)
         {
-            Regex regex = CreateRegexPattern(pattern);
             initLock.Wait();
-            foreach (var file in fileIndices)
+            for (int i = 0; i < layers.Length; i++)
             {
-                if (file.Key.StartsWith(path.Raw) && regex.IsMatch(file.Key))
+                foreach (var file in layers[i].GetFiles(path, pattern))
                 {
-                    yield return file.Key;
+                    yield return file;
                 }
             }
         }
@@ -654,45 +486,6 @@
             var fs = OpenRead(path);
             var reader = new StreamReader(fs);
             return reader;
-        }
-
-        private static AssetArchiveEntry? GetArchiveEntry(string path)
-        {
-            return GetArchiveEntry(new AssetPath(path));
-        }
-
-        private static AssetArchiveEntry? GetArchiveEntry(in AssetPath path)
-        {
-            for (int i = 0; i < bundles.Count; i++)
-            {
-                var bundle = bundles[i];
-                if (bundle.TryGetEntry(path, out var entry))
-                {
-                    return entry;
-                }
-            }
-
-            return null;
-        }
-
-        private static bool TryGetArchiveEntry(in AssetPath path, [NotNullWhen(true)] out AssetArchiveEntry? entry)
-        {
-            for (int i = 0; i < bundles.Count; i++)
-            {
-                var bundle = bundles[i];
-                if (bundle.TryGetEntry(path, out entry))
-                {
-                    return true;
-                }
-            }
-
-            entry = default;
-            return false;
-        }
-
-        private static bool TryGetArchiveEntry(string path, [NotNullWhen(true)] out AssetArchiveEntry? entry)
-        {
-            return TryGetArchiveEntry(new AssetPath(path), out entry);
         }
     }
 }

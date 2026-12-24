@@ -10,10 +10,6 @@
 
         public abstract VirtualStream? OpenRead(in AssetPath path);
 
-        public abstract VirtualStream? OpenWrite(in AssetPath path);
-
-        public abstract VirtualStream? Create(in AssetPath path);
-
         public abstract IEnumerable<string> GetFiles(in AssetPath path);
 
         public abstract IEnumerable<string> GetFiles(in AssetPath path, string searchPattern);
