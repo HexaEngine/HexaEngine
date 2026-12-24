@@ -49,12 +49,14 @@ A work in progress Game Engine written in C#, aiming for high performance and cr
 - Package Manager
 - Plugin System
 - Advanced and flexible asset import pipeline supporting async
+- LOD Generator (Fast Quadric Mesh Simplification)
 - Git Integration
 - Performance Profiler (WIP)
 - Integrated text editor
 - Integrated image editor
 - Node-based material editor
 - Intuitive terrain editor with procedural generation
+- Undo/Redo history system
 - And much more...
 
 ## Physics (PhysX 5.3.1)
@@ -91,18 +93,43 @@ A work in progress Game Engine written in C#, aiming for high performance and cr
 - Job-System with reusable jobs
 - Multithreaded script execution (coming soon)
 - Order of execution via DAG and Priorities (coming soon)
-- Scene-independent Global Scripts (coming soon)
+- Scene-independent Global Scripts
 - Scene Queries for fast accessing a specific GameObject or Component depending on user-defined filters via events
 - Easy integration of editor variables using the [EditorProperty] Attribute
 - Unity-like Input System (offers maximum flexibility)
+
+## Animation
+- Skeletal animation with an Animator component
+- Unity-like Animator State Machine (states, transitions, conditions, and parameters)
+- Sprite animation via a dedicated Sprite Animator
+
+## AI & Navigation
+- A* pathfinding
+- Navigation mesh generation and querying
+
+## Networking
+- Client/Server architecture with a custom binary protocol (HexaProto)
+- Handshake, heartbeat, rate limiting, and error/disconnect handling built into the protocol
+- Pluggable network entities for syncing game objects
+
+## Security
+- Credential storage (username/password, tokens, X.509 certificates) with encrypted containers
+- Password hashing and general-purpose cipher/hashing helpers
+
+## Post-Processing Volumes
+- Volume system for spatially blending scene/post-processing settings (e.g. local fog, lighting overrides)
 
 ## Rendering
 - Physically based Rendering (Roughness, Metallic, Reflectance, AO Workflow)
 - SDR (Gamma 2.2 Rec. 709) and HDR10 (SMPTE ST 2084 Rec. 2020) support with automatic switching.
 - Skinned Mesh Rendering
 - Multi-Layered Terrain rendering with optional GPU Tessellation
-- Level of detail:
-  - LOD Generator (Fast Quadric Mesh Simplification)
+- Sprite rendering with batching and texture atlases
+- Decal rendering (XY, YZ, and XZ projection)
+- Level of detail (LOD) system with distance-based fading between LOD groups
+- Octree and BVH based spatial acceleration for culling and raycasting
+- Virtual Texturing with tile caching
+- IBL/cubemap baking for reflection probes
 - GPU Particle Systems:
   - Render over thousands particles without performance impact
 - Lighting:
@@ -110,7 +137,7 @@ A work in progress Game Engine written in C#, aiming for high performance and cr
   - Directional Lights
   - Point Lights
   - Spotlights
-  - Global Illumination over IBL importance sampling, SSGI, and Voxel Global Illumination (coming soon)
+  - Global Illumination over IBL importance sampling, Screen Space Global Illumination (SSGI), and Voxel Global Illumination (VXGI, WIP)
 - Skybox Models:
   - Environment Texture
   - Hosek Wilkie
@@ -124,8 +151,14 @@ A work in progress Game Engine written in C#, aiming for high performance and cr
   - A Shadow Atlas for OSM DPSM and PSM
   - Percent Closer Filter, Variance Shadow Mapping, and more
 - Hybrid renderer (Clustered Forward and Clustered Deferred)
-- Many post-processing effects (including DoF, SSR, Tonemapping, LUT, Bloom, Motion blur)
-- Ambient Occlusion (SSAO, HBAO+, GTAO, and ASSAO are coming soon)
+- Many post-processing effects, including:
+  - Depth of Field, Screen Space Reflections (SSR/DDASSR), Auto Exposure, Bloom, Motion Blur
+  - Tonemapping, Color Grading, User LUT support
+  - FXAA and TAA anti-aliasing
+  - Chromatic Aberration, Vignette, Film Grain, Lens Flare
+  - Volumetric Lighting, Volumetric Scattering, and Volumetric Clouds
+  - Fog
+- Ambient Occlusion (SSAO, HBAO+, Bent Normals, GTAO (WIP), and ASSAO (WIP))
 - Frustum and Occlusion Culling (GPU based)
 
 ## UI System (WIP)
@@ -142,6 +175,10 @@ A work in progress Game Engine written in C#, aiming for high performance and cr
 - Listeners
 - Emitters
 - Buffer and scripting support for audio playback
+
+## Standalone Tools
+- HexaAssetTool: command-line asset conversion/processing tool
+- Crash Reporter: separate crash-reporting companion app
 
 ## Screenshots
 ![image](https://github.com/user-attachments/assets/81428c20-44c6-4fcd-bd4a-b861cecf9851)
