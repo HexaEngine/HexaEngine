@@ -21,7 +21,7 @@
         private ConstantBuffer<SSGIParams> ssgiParamsBuffer;
         private ConstantBuffer<DenoiseParams> denoiseParamsBuffer;
         private ResourceRef<Texture2D> ssgiBuffer;
-        private Texture2D tempSsgiBuffer;
+        private ResourceRef<Texture2D> ssgiHistoryBuffer;
         private GaussianBlur blur;
 
 #nullable restore
@@ -31,7 +31,7 @@
         private int maxRayCount = 16;
         private int raySteps = 8;
         private float rayStep = 0.1f;
-        private float rayHitThreshold = 2f;
+        private float rayHitThreshold = 0.05f;
         private SSGIQualityPreset qualityPreset;
         private float sigmaS = 2.0f;
         private float sigmaR = 0.1f;
@@ -214,11 +214,11 @@
         {
             public float Intensity;
             public float Distance;
+            public float AdaptationSpeed;
             public int MaxRayCount;
             public int RaySteps;
             public float RayStep;
             public float RayHitThreshold;
-            public float AdaptationSpeed;
             public float padding;
 
             public SSGIParams()
@@ -304,11 +304,11 @@
             Unsafe.SkipInit<SSGIParams>(out var ssgiParams);
             ssgiParams.Intensity = intensity;
             ssgiParams.Distance = distance;
+            ssgiParams.AdaptationSpeed = adaptationSpeed;
             ssgiParams.MaxRayCount = maxRayCount;
             ssgiParams.RaySteps = raySteps;
             ssgiParams.RayStep = rayStep;
             ssgiParams.RayHitThreshold = rayHitThreshold;
-            ssgiParams.AdaptationSpeed = adaptationSpeed;
             ssgiParamsBuffer = new(ssgiParams, CpuAccessFlags.Write);
 
             Unsafe.SkipInit<DenoiseParams>(out var denoiseParams);
@@ -320,7 +320,7 @@
             denoiseParamsBuffer = new(denoiseParams, CpuAccessFlags.Write);
 
             ssgiBuffer = creator.CreateBuffer("SSGI_BUFFER", creationFlags: ResourceCreationFlags.None);
-            tempSsgiBuffer = new(creator.Format, creator.Width, creator.Height, 1, 1, CpuAccessFlags.None, GpuAccessFlags.RW);
+            ssgiHistoryBuffer = creator.CreateBuffer("SSGI_HISTORY_BUFFER", creationFlags: ResourceCreationFlags.None);
             blur = new(creator, "SSGI", radius: GaussianRadius.Radius7x7, additive: true);
         }
 
@@ -331,11 +331,11 @@
                 Unsafe.SkipInit<SSGIParams>(out var ssgiParams);
                 ssgiParams.Intensity = intensity;
                 ssgiParams.Distance = distance;
+                ssgiParams.AdaptationSpeed = adaptationSpeed;
                 ssgiParams.MaxRayCount = maxRayCount;
                 ssgiParams.RaySteps = raySteps;
                 ssgiParams.RayStep = rayStep;
                 ssgiParams.RayHitThreshold = rayHitThreshold;
-                ssgiParams.AdaptationSpeed = adaptationSpeed;
                 ssgiParamsBuffer.Update(context, ssgiParams);
                 Unsafe.SkipInit<DenoiseParams>(out var denoiseParams);
                 denoiseParams.SigmaS = sigmaS;
@@ -351,13 +351,13 @@
         public override void UpdateBindings()
         {
             psoSSGI.Bindings.SetSRV("inputTex", Input);
-            psoSSGI.Bindings.SetSRV("prevTex", tempSsgiBuffer.SRV);
+            psoSSGI.Bindings.SetSRV("prevTex", ssgiHistoryBuffer.Value!.SRV);
             psoSSGI.Bindings.SetCBV("SSGIParams", ssgiParamsBuffer);
             psoDenoise.Bindings.SetSRV("inputTex", ssgiBuffer.Value);
             psoDenoise.Bindings.SetCBV("DenoiseParams", denoiseParamsBuffer);
 
             psoBlend.Bindings.SetSRV("inputTex", Input);
-            psoBlend.Bindings.SetSRV("indirectTex", tempSsgiBuffer!.SRV);
+            psoBlend.Bindings.SetSRV("indirectTex", ssgiHistoryBuffer.Value!.SRV);
             psoBlend.Bindings.SetCBV("SSGIParams", ssgiParamsBuffer);
         }
 
@@ -377,8 +377,8 @@
             context.SetGraphicsPipelineState(null);
             context.SetRenderTarget(null, null);
 
-            context.SetRenderTarget(tempSsgiBuffer!, null);
-            context.SetViewport(tempSsgiBuffer!.Viewport);
+            context.SetRenderTarget(ssgiHistoryBuffer.Value!.RTV, null);
+            context.SetViewport(ssgiHistoryBuffer.Value!.Viewport);
             context.SetGraphicsPipelineState(psoDenoise);
             context.DrawInstanced(4, 1, 0, 0);
             context.SetGraphicsPipelineState(null);
@@ -397,6 +397,7 @@
         protected override void DisposeCore()
         {
             creator.DisposeResource("SSGI_BUFFER");
+            creator.DisposeResource("SSGI_HISTORY_BUFFER");
             psoSSGI.Dispose();
             psoDenoise.Dispose();
             psoBlend.Dispose();

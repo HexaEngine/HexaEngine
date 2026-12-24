@@ -16,15 +16,11 @@
     public class SSR : PostFxBase
     {
 #nullable disable
-        private IGraphicsPipelineState copyPSO;
-        private IGraphicsPipelineState downsamplePSO;
         private IGraphicsPipelineState blendPSO;
-        private int mipLevels;
         private IComputePipelineState computePSO;
         private ConstantBuffer<SSRParams> ssrParamsBuffer;
         private ResourceRef<Texture2D> temporalBuffer;
         private ResourceRef<Texture2D> temporalSwapBuffer;
-        private ResourceRef<Texture2D> mipChain;
 #nullable restore
 
         private SSRQualityPreset qualityPreset = SSRQualityPreset.Medium;
@@ -33,8 +29,7 @@
         private int raySteps = 16;
         private float rayStep = 1.60f;
         private float rayHitThreshold = 2.00f;
-        private IShaderResourceView[] mipSrvs = [];
-        private IRenderTargetView[] mipRtvs = [];
+        private int sampleCount = 2;
 
         /// <inheritdoc/>
         public override string Name { get; } = "SSR";
@@ -92,14 +87,6 @@
             public Vector2 Dims;
 
             /// <summary>
-            /// Specifies the maximum mipmap level to use when sampling a texture.
-            /// </summary>
-            /// <remarks>A lower value restricts sampling to higher-resolution mip levels, while a
-            /// higher value allows access to lower-resolution (smaller) mip levels. The value should be non-negative
-            /// and within the range supported by the texture.</remarks>
-            public float MaxMipLevel;
-
-            /// <summary>
             /// Gets or sets the maximum number of rays for SSR.
             /// </summary>
             public int MaxRayCount;
@@ -118,6 +105,11 @@
             /// Gets or sets the threshold for SSR ray hits.
             /// </summary>
             public float RayHitThreshold;
+
+            /// <summary>
+            /// Gets or sets the number of GGX samples averaged per pixel for SSR.
+            /// </summary>
+            public int SampleCount;
 
             /// <summary>
             /// Initializes a new instance of the <see cref="SSRParams"/> struct.
@@ -234,6 +226,24 @@
             }
         }
 
+        /// <summary>
+        /// Gets or sets the number of GGX samples averaged per pixel for SSR.
+        /// </summary>
+        [EditorProperty("Sample Count")]
+        [Tooltip("Specifies how many GGX samples are averaged per pixel for Screen Space Reflections (SSR). Higher values reduce noise on rough surfaces at additional cost. This value is applicable when the quality preset is set to 'Custom'.")]
+        public int SampleCount
+        {
+            get => sampleCount;
+            set
+            {
+                NotifyPropertyChangedAndSet(ref sampleCount, value);
+                if (qualityPreset == SSRQualityPreset.Custom)
+                {
+                    NotifyReload();
+                }
+            }
+        }
+
         /// <inheritdoc/>
         public override void SetupDependencies(PostFxDependencyBuilder builder)
         {
@@ -264,31 +274,18 @@
                 shaderMacros.Add(new("SSR_RAY_STEPS", raySteps));
                 shaderMacros.Add(new("SSR_RAY_STEP", rayStep));
                 shaderMacros.Add(new("SSR_RAY_HIT_THRESHOLD", rayHitThreshold));
+                shaderMacros.Add(new("SSR_SAMPLE_COUNT", sampleCount));
             }
-            shaderMacros.Add(new("SSR_TEMPORAL", "1"));
 
-            mipLevels = Math.Min(TextureHelper.ComputeMipLevels(width, height), 6);
             SSRParams ssrParams = default;
             ssrParams.Intensity = intensity;
             ssrParams.Dims = new(width, height);
-            ssrParams.MaxMipLevel = mipLevels;
             ssrParams.MaxRayCount = maxRayCount;
             ssrParams.RaySteps = raySteps;
             ssrParams.RayStep = rayStep;
             ssrParams.RayHitThreshold = rayHitThreshold;
+            ssrParams.SampleCount = sampleCount;
             ssrParamsBuffer = new(ssrParams, CpuAccessFlags.Write);
-
-            copyPSO = device.CreateGraphicsPipelineState(new GraphicsPipelineDesc()
-            {
-                VertexShader = "HexaEngine.Core:shaders/quad.hlsl",
-                PixelShader = "HexaEngine.Core:shaders/effects/copy/ps.hlsl"
-            }, GraphicsPipelineStateDesc.DefaultFullscreen);
-
-            downsamplePSO = device.CreateGraphicsPipelineState(new GraphicsPipelineDesc()
-            {
-                VertexShader = "HexaEngine.PostFx:shaders/quad.hlsl",
-                PixelShader = "HexaEngine.PostFx:shaders/effects/ssr/downsample.hlsl"
-            }, GraphicsPipelineStateDesc.DefaultFullscreen.WithFlags(PipelineStateFlags.ReflectVariables));
 
             computePSO = device.CreateComputePipelineState(new ComputePipelineDesc()
             {
@@ -305,32 +302,17 @@
 
             temporalBuffer = creator.CreateBuffer("SSR_TemporalBuffer", creationFlags: ResourceCreationFlags.None);
             temporalSwapBuffer = creator.CreateBuffer("SSR_TemporalBuffer_Swap", gpuAccessFlags: GpuAccessFlags.All);
-            mipChain = creator.CreateBuffer("SSR_MipChain", mipLevels: mipLevels);
         }
 
         public override void UpdateBindings()
         {
-            copyPSO.Bindings.SetSRV("sourceTex", Input);
-
-            computePSO.Bindings.SetSRV("inputTex", mipChain.Value);
+            computePSO.Bindings.SetSRV("inputTex", Input);
             computePSO.Bindings.SetCBV("SSRParams", ssrParamsBuffer);
             computePSO.Bindings.SetSRV("temporalBuffer", temporalBuffer.Value);
             computePSO.Bindings.SetUAV("outputTex", temporalSwapBuffer.Value);
 
             blendPSO.Bindings.SetSRV("inputTex", Input);
             blendPSO.Bindings.SetSRV("indirectTex", temporalBuffer.Value);
-
-            if (mipChain.HasValue)
-            {
-                var tex = mipChain.Value!;
-                mipSrvs = new IShaderResourceView[mipLevels - 1];
-                mipRtvs = new IRenderTargetView[mipLevels - 1];
-                for (int i = 0; i < mipLevels - 1; ++i)
-                {
-                    mipSrvs[i] = tex.CreateSRV(mostDetailedMip: i, mipLevels: 1);
-                    mipRtvs[i] = tex.CreateRTV(mipSlice: i + 1);
-                }
-            }
         }
 
         public override void Update(IGraphicsContext context)
@@ -341,11 +323,11 @@
                 SSRParams ssrParams = default;
                 ssrParams.Intensity = intensity;
                 ssrParams.Dims = new(viewport.Width, viewport.Height);
-                ssrParams.MaxMipLevel = mipLevels;
                 ssrParams.MaxRayCount = maxRayCount;
                 ssrParams.RaySteps = raySteps;
                 ssrParams.RayStep = rayStep;
                 ssrParams.RayHitThreshold = rayHitThreshold;
+                ssrParams.SampleCount = sampleCount;
                 ssrParamsBuffer.Update(context, ssrParams);
             }
         }
@@ -362,24 +344,6 @@
             if (Output == null)
             {
                 return;
-            }
-
-            context.SetRenderTarget(mipChain.Value!, null);
-            context.SetViewport(Viewport);
-            context.SetGraphicsPipelineState(copyPSO);
-            context.DrawInstanced(4, 1, 0, 0);
-
-            Vector2 size = Viewport.Size;
-            for (int i = 0; i < mipLevels - 1; ++i)
-            {
-                size *= 0.5f;
-                context.SetViewport(new(Vector2.Zero, size));
-                context.SetRenderTarget(mipRtvs[i], null);
-                downsamplePSO.Bindings.SetSRV("srcTexture", mipSrvs[i]);
-                context.SetGraphicsPipelineState(downsamplePSO);
-                context.DrawInstanced(4, 1, 0, 0);
-                context.SetGraphicsPipelineState(null);
-                context.SetRenderTarget(null, null);
             }
 
             var viewport = temporalBuffer.Value!.Viewport;
@@ -401,10 +365,6 @@
         /// <inheritdoc/>
         protected override void DisposeCore()
         {
-            copyPSO?.Dispose();
-            copyPSO = null;
-            downsamplePSO?.Dispose();
-            downsamplePSO = null;
             blendPSO?.Dispose();
             blendPSO = null;
             computePSO?.Dispose();

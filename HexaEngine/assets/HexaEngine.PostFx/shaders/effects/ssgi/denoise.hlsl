@@ -51,8 +51,6 @@ float3 bilateralFilter(float2 uv, float radius, float sigma_s, float sigma_r, fl
             float3 normal = GetViewNormal(sampleUV);
             
             // Spatial weight (Gaussian based on distance)
-            float spatialWeight = exp(-(x * x + y * y) / (2.0 * sigma_s * sigma_s));
-            
             float spatial = exp(-(x * x + y * y) / (2.0 * sigma_s * sigma_s));
             float depthW = exp(-(depth - centerDepth) * (depth - centerDepth)
                                 / (2.0 * sigma_d * sigma_d));

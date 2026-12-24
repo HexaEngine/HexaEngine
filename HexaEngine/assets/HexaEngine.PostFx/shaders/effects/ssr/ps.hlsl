@@ -102,6 +102,56 @@ float3 GetVSPos(float3 uv)
     return GetPositionVS(coords.xy, depth);
 }
 
+// Duff et al. 2017, "Building an Orthonormal Basis, Revisited"
+void BuildOrthonormalBasis(float3 n, out float3 t, out float3 b)
+{
+    float s = n.z >= 0.0f ? 1.0f : -1.0f;
+    float a = -1.0f / (s + n.z);
+    float c = n.x * n.y * a;
+    t = float3(1.0f + s * n.x * n.x * a, s * c, -s * n.x);
+    b = float3(c, s + n.y * n.y * a, -n.y);
+}
+
+// Heitz 2018, "Sampling the GGX Distribution of Visible Normals"
+// Ve and the returned half-vector are expressed in the local frame where the
+// macro-surface normal is (0, 0, 1).
+float3 SampleGGXVNDF(float3 Ve, float alpha, float u1, float u2)
+{
+    float3 Vh = normalize(float3(alpha * Ve.x, alpha * Ve.y, Ve.z));
+
+    float lensq = Vh.x * Vh.x + Vh.y * Vh.y;
+    float3 T1 = lensq > 0.0f ? float3(-Vh.y, Vh.x, 0.0f) * rsqrt(lensq) : float3(1.0f, 0.0f, 0.0f);
+    float3 T2 = cross(Vh, T1);
+
+    float r = sqrt(u1);
+    float phi = 2.0f * PI * u2;
+    float t1 = r * cos(phi);
+    float t2 = r * sin(phi);
+    float s = 0.5f * (1.0f + Vh.z);
+    t2 = (1.0f - s) * sqrt(max(0.0f, 1.0f - t1 * t1)) + s * t2;
+
+    float3 Nh = t1 * T1 + t2 * T2 + sqrt(max(0.0f, 1.0f - t1 * t1 - t2 * t2)) * Vh;
+
+    return normalize(float3(alpha * Nh.x, alpha * Nh.y, max(0.0f, Nh.z)));
+}
+
+// Importance-samples a single reflection ray around the mirror direction from the GGX
+// visible-normal distribution instead of a plain mirror bounce, so temporal accumulation
+// converges rough reflections onto the true glossy lobe. See cs.hlsl for the full rationale.
+float3 SampleGlossyReflection(float3 viewDirVS, float3 normalVS, float roughness, float2 u)
+{
+    float alpha = max(roughness * roughness, 1e-3f);
+
+    float3 t, b;
+    BuildOrthonormalBasis(normalVS, t, b);
+
+    float3 Ve = float3(dot(viewDirVS, t), dot(viewDirVS, b), max(dot(viewDirVS, normalVS), 1e-4f));
+    float3 Ne = SampleGGXVNDF(Ve, alpha, u.x, u.y);
+    float3 H = Ne.x * t + Ne.y * b + Ne.z * normalVS;
+
+    return reflect(-viewDirVS, H);
+}
+
 float4 SSRBinarySearch(float3 vDir, inout float3 vHitCoord)
 {
 
@@ -185,11 +235,16 @@ float4 main(VertexOut pin) : SV_TARGET
 	normal = normalize(mul(normal, (float3x3)view));
 
 	float3 position = GetPositionVS(pin.Tex, depth);
-	float3 reflectDir = normalize(reflect(position, normal));
+	float3 viewDir = normalize(-position);
+	float3 mirrorDir = reflect(-viewDir, normal);
 
 	// Calculate temporal jitter
 	uint2 pixelCoord = uint2(pin.Tex * screenDim);
 	float jitter = GetTemporalJitter(frame, pixelCoord);
+
+	uint seed = frame * 9781u + pixelCoord.x * 131u + pixelCoord.y * 17u;
+	float2 u = float2(hash(seed), hash(seed ^ 0x9E3779B9u));
+	float3 reflectDir = SampleGlossyReflection(viewDir, normal, roughness, u);
 
 	//Raycast with temporal jitter
 	float3 hitPos = position;
@@ -200,7 +255,7 @@ float4 main(VertexOut pin) : SV_TARGET
 	float reflectionIntensity =
 		saturate(
 			fScreenEdgeFactor * // screen fade
-			saturate(reflectDir.z) // camera facing fade
+			saturate(mirrorDir.z) // camera facing fade
 			* (vCoords.w) // / 2 + 0.5f) // rayhit binary fade
 			);
 
@@ -216,13 +271,17 @@ float4 main(VertexOut pin) : SV_TARGET
     float4 historyReflection = temporalBuffer.SampleLevel(linearClampSampler, prevUV, 0);
     
     float historyDepth = depthTex.SampleLevel(linearClampSampler, prevUV, 0);
-    float depthDiff = abs(depth - historyDepth);
+    // compare linear depth with a distance-relative threshold: raw depth is too compressed at
+    // mid/far range for a fixed threshold to catch genuine disocclusion there.
+    float linearDepth = GetLinearDepth(depth);
+    float depthDiff = abs(linearDepth - GetLinearDepth(historyDepth));
     
     const float depthThreshold = 0.02f;
-    bool depthValid = depthDiff < depthThreshold;
+    bool depthValid = depthDiff < depthThreshold * linearDepth;
     
-    // Adaptive blend factor
-    float blendFactor = (validHistory && depthValid) ? 0.05f : 1.0f;
+    // Adaptive blend factor - rougher surfaces sample a wider, noisier part of the GGX
+    // lobe each frame, so they need a faster blend to converge within a reasonable time.
+    float blendFactor = (validHistory && depthValid) ? lerp(0.05f, 0.2f, roughness) : 1.0f;
     
     float3 finalReflection = lerp(historyReflection.rgb, reflectionColor, blendFactor);
     

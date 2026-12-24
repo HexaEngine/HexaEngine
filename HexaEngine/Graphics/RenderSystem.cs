@@ -1,7 +1,9 @@
 ﻿namespace HexaEngine.Graphics
 {
+    using Hexa.NET.Logging;
     using Hexa.NET.Mathematics;
     using HexaEngine.Core.Graphics;
+    using HexaEngine.Core.Logging;
     using HexaEngine.Graphics.Culling;
     using HexaEngine.Lights;
     using HexaEngine.Profiling;
@@ -74,7 +76,14 @@
             {
                 Parallel.For(0, drawables.Count, i =>
                 {
-                    drawables[i].Load(device);
+                    try
+                    {
+                        drawables[i].Load(device);
+                    }
+                    catch (Exception ex)
+                    {
+                        LoggerFactory.General.Log(ex);
+                    }
                 });
 
                 isLoaded = true;
@@ -252,8 +261,9 @@
         {
             if (renderer.QueueIndex < (uint)RenderQueueIndex.Geometry)
             {
-                backgroundQueue.Add(renderer);
-                backgroundQueue.Sort(SortRendererAscending.Instance);
+                var idx = backgroundQueue.BinarySearch(renderer, SortRendererAscending.Instance);
+                if (idx < 0) idx = ~idx;
+                backgroundQueue.Insert(idx, renderer);
                 return;
             }
             if (renderer.QueueIndex < (uint)RenderQueueIndex.AlphaTest)

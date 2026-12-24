@@ -1,5 +1,57 @@
 #include "HexaEngine.Core:shaders/common.hlsl"
 
+// SSGI_QUALITY == -1 Custom
+// SSGI_QUALITY == 0 Dynamic
+// SSGI_QUALITY == 1 Low
+// SSGI_QUALITY == 2 Medium
+// SSGI_QUALITY == 3 High
+// SSGI_QUALITY == 4 Extreme
+
+#ifndef SSGI_QUALITY
+#define SSGI_QUALITY 0
+#endif
+
+cbuffer SSGIParams : register(b0)
+{
+	float intensity;
+	float distance;
+	float adaptationSpeed;
+#if SSGI_QUALITY == 0
+	int SSGI_RAY_COUNT;
+	int SSGI_RAY_STEPS;
+	float SSGI_RAY_STEP;
+	float SSGI_RAY_HIT_THRESHOLD;
+#endif
+};
+
+#if SSGI_QUALITY == 1
+#define SSGI_RAY_COUNT 4
+#define SSGI_RAY_STEPS 4
+#define SSGI_RAY_STEP 0.2f
+#define SSGI_RAY_HIT_THRESHOLD 0.05f
+#endif
+
+#if SSGI_QUALITY == 2
+#define SSGI_RAY_COUNT 8
+#define SSGI_RAY_STEPS 6
+#define SSGI_RAY_STEP 0.15f
+#define SSGI_RAY_HIT_THRESHOLD 0.05f
+#endif
+
+#if SSGI_QUALITY == 3
+#define SSGI_RAY_COUNT 16
+#define SSGI_RAY_STEPS 8
+#define SSGI_RAY_STEP 0.1f
+#define SSGI_RAY_HIT_THRESHOLD 0.05f
+#endif
+
+#if SSGI_QUALITY == 4
+#define SSGI_RAY_COUNT 32
+#define SSGI_RAY_STEPS 12
+#define SSGI_RAY_STEP 0.08f
+#define SSGI_RAY_HIT_THRESHOLD 0.05f
+#endif
+
 Texture2D inputTex;
 Texture2D<float> depthTex;
 Texture2D normalTex;
@@ -10,17 +62,6 @@ Texture2D prevTex;
 
 SamplerState linearClampSampler;
 SamplerState pointClampSampler;
-
-cbuffer SSGIParams : register(b0)
-{
-	float intensity;
-	float distance;
-	int SSGI_RAY_COUNT;
-	int SSGI_RAY_STEPS;
-	float SSGI_RAY_STEP;
-	float SSGI_DEPTH_BIAS;
-    float adapationSpeed;
-};
 
 float3 GetViewPos(float2 coord)
 {
@@ -83,7 +124,7 @@ uint Hash(uint x)
 
 float3 ComputeScreenSpaceGI(float2 uv, float3 viewPos, float3 normal)
 {
-    float thickness = 0.05;
+    float thickness = SSGI_RAY_HIT_THRESHOLD;
     float falloff = 1.0 / distance;
     float3 accumulatedGI = 0;
     int validSamples = 0;
@@ -117,6 +158,17 @@ float3 ComputeScreenSpaceGI(float2 uv, float3 viewPos, float3 normal)
             if (abs(p.z - scenePos.z) < thickness)
             {
                 float3 lightColor = inputTex.Sample(linearClampSampler, suv).rgb;
+
+                // clamp fireflies: with only a handful of rays, one sample hitting an unbounded-bright
+                // pixel (light source/emissive) would otherwise dominate the average and shimmer in/out
+                // of the temporal history for many frames.
+                const float maxSampleLuminance = 4.0f;
+                float sampleLuminance = dot(lightColor, float3(0.2126f, 0.7152f, 0.0722f));
+                if (sampleLuminance > maxSampleLuminance)
+                {
+                    lightColor *= maxSampleLuminance / sampleLuminance;
+                }
+
                 float3 lightNormal = GetViewNormal(suv);
 
                 float NoL = saturate(dot(normal, rayDir));
@@ -153,7 +205,7 @@ float4 main(VertexOut pin) : SV_Target
     bool validUV = all(prevUV > 0.0f) && all(prevUV < 1.0f);
     
     
-    const float depthThreshold = adapationSpeed;
+    const float depthThreshold = adaptationSpeed;
     float depthPrev = depthTex.SampleLevel(linearClampSampler, prevUV, 0);
     bool depthValid = abs(depth - depthPrev) < depthThreshold;
     float movementFactor = max(saturate(length(velocity) ), 0.05f);
