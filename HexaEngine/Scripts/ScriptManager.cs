@@ -9,7 +9,7 @@
         private readonly ComponentTypeQuery<ScriptComponent> components = new();
         private readonly ScriptGraph graph = new();
         private readonly List<ScriptGroup> groups = [];
-        private readonly object _lock = new();
+        private readonly Lock _lock = new();
         private bool awaked;
 
         public string Name => "Scripts";

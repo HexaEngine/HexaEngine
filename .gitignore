@@ -363,6 +363,7 @@ MigrationBackup/
 FodyWeavers.xsd
 glTF-Sample-Models-master.zip
 *.dds
+!HexaEngine/assets/HexaEngine.PostFx/textures/clouds/*.dds
 
 # Cmake
 build
