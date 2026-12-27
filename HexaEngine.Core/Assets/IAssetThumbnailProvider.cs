@@ -26,9 +26,9 @@ namespace HexaEngine.Core.Assets
     {
         bool CanCreate(ReadOnlySpan<char> fileExtension, SourceAssetMetadata metadata);
 
-        IScratchImage? CreateThumbnail(SourceAssetMetadata metadata, ILogger? logger = null);
+        IScratchImage? CreateThumbnail(SourceAssetMetadata metadata, Logger? logger = null);
 
-        public ThumbnailResultCode TryCreateThumbnail(ReadOnlySpan<char> fileExtension, SourceAssetMetadata metadata, [NotNullWhen(true)] out IScratchImage? thumbnail, ILogger? logger = null)
+        public ThumbnailResultCode TryCreateThumbnail(ReadOnlySpan<char> fileExtension, SourceAssetMetadata metadata, [NotNullWhen(true)] out IScratchImage? thumbnail, Logger? logger = null)
         {
             thumbnail = null;
             if (CanCreate(fileExtension, metadata))

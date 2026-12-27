@@ -7,7 +7,7 @@
     public class SourceAssetMetadata
     {
         private const string LatestVersion = "1.0";
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(SourceAssetsDatabase));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(SourceAssetsDatabase));
         private readonly SemaphoreSlim _semaphore = new(1);
 
         [JsonConstructor]

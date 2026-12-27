@@ -11,7 +11,7 @@
     /// </summary>
     public class TerrainLayer
     {
-        private static readonly ILogger Logger = LoggerFactory.General;
+        private static readonly Logger Logger = LoggerFactory.General;
         private string name;
         private AssetRef material;
         private MaterialData? data;

@@ -258,7 +258,7 @@
             SDL.SetHint(SDL.SDL_HINT_JOYSTICK_RAWINPUT, "0");
             SDL.SetHint(SDL.SDL_HINT_MOUSE_NORMAL_SPEED_SCALE, "1");
 
-            SDL.Init(SDLInitFlags.Events | SDLInitFlags.Gamepad | SDLInitFlags.Haptic | SDLInitFlags.Joystick | SDLInitFlags.Sensor | SDLInitFlags.Video);
+            SDL.Init((uint)(SDLInitFlags.Events | SDLInitFlags.Gamepad | SDLInitFlags.Haptic | SDLInitFlags.Joystick | SDLInitFlags.Sensor | SDLInitFlags.Video));
 
             SdlCheckError();
 

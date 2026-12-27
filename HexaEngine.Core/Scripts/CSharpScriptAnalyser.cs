@@ -8,7 +8,7 @@
 
     public static class CSharpScriptAnalyser
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(CSharpScriptAnalyser));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(CSharpScriptAnalyser));
 
         /// <summary>
         /// This must match the actual class in "HexaEngine.Scripts.ScriptBehaviour"

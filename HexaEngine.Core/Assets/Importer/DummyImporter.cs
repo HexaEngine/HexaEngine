@@ -13,7 +13,7 @@
     public class DummyImporter : IAssetImporter
     {
         private static DummyImportMethod importMethod = DummyImportMethod.SymLink;
-        private static readonly ILogger Logger = LoggerFactory.GetLogger("DummyImporter");
+        private static readonly Logger Logger = LoggerFactory.GetLogger("DummyImporter");
 
         public static DummyImportMethod ImportMethod { get => importMethod; set => importMethod = value; }
 

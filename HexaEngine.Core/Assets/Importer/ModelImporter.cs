@@ -26,7 +26,7 @@
 
     public class ModelImporter : IAssetImporter
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(ModelImporter));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(ModelImporter));
         private ImportContext context = null!;
 
         public Type? SettingsType { get; } = typeof(ModelImporterSettings);

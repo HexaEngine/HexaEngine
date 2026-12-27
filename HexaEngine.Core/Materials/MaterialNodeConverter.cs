@@ -21,7 +21,7 @@
         public const string MetadataSurfaceKey = "MatSurface.Data";
         public const string SurfaceVersion = "1.0.0.0";
 
-        public static void Convert(MaterialData material, ILogger logger)
+        public static void Convert(MaterialData material, Logger logger)
         {
             NodeEditor editor = new();
             GeometryNode geometryNode = new(editor.GetUniqueId(), false, false);

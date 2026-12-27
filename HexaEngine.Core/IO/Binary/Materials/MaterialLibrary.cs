@@ -122,7 +122,7 @@
         /// <param name="name">The name of the material to retrieve.</param>
         /// <param name="logger"></param>
         /// <returns>The material with the specified name or an empty material if not found.</returns>
-        public MaterialData GetMaterial(string name, ILogger logger)
+        public MaterialData GetMaterial(string name, Logger logger)
         {
             for (int i = 0; i < materials.Count; i++)
             {

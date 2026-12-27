@@ -10,7 +10,7 @@
 
     public unsafe class D3D11TextureLoader : ITextureLoader
     {
-        public static readonly ILogger Logger = LoggerFactory.GetLogger("TextureLoader");
+        public static readonly Logger Logger = LoggerFactory.GetLogger("TextureLoader");
         private readonly IGraphicsDevice device;
         private TextureLoaderFlags flags = TextureLoaderFlags.None;
         private float scalingFactor = 1;

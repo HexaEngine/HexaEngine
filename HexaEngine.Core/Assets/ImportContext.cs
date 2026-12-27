@@ -4,7 +4,7 @@
 
     public class ImportContext
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(ImportContext));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(ImportContext));
         private readonly IGuidProvider provider;
         private readonly SourceAssetMetadata sourceAsset;
         private readonly List<Artifact> lastArtifacts = [];

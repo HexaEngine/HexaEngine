@@ -30,7 +30,7 @@
             };
         }
 
-        public IScratchImage? CreateThumbnail(SourceAssetMetadata metadata, ILogger? logger = null)
+        public IScratchImage? CreateThumbnail(SourceAssetMetadata metadata, Logger? logger = null)
         {
             IScratchImage? image = null;
             try
@@ -74,7 +74,7 @@
 
     public class TextureImporter : IAssetImporter
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(TextureImporter));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(TextureImporter));
         private readonly IGraphicsDevice device = Application.GraphicsDevice;
 
         public Type? SettingsType { get; } = typeof(TextureImporterSettings);

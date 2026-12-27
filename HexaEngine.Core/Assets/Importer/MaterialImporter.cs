@@ -6,7 +6,7 @@
 
     public class MaterialImporter : IAssetImporter
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(MaterialImporter));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(MaterialImporter));
 
         public Type? SettingsType { get; }
 

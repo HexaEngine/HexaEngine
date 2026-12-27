@@ -91,9 +91,10 @@
             touchEventArgs.Y = evnt.Y;
             touchEventArgs.State = FingerState.Up;
 
-            var idx = fingerIdToIndex[evnt.FingerID];
-            var finger = fingers[idx];
-            finger.OnFingerUp(touchEventArgs);
+            if (fingerIdToIndex.TryGetValue(evnt.FingerID, out var idx))
+            {
+                fingers[idx].OnFingerUp(touchEventArgs);
+            }
 
             TouchUp?.Invoke(this, touchEventArgs);
             return (this, touchEventArgs);
@@ -109,9 +110,10 @@
             touchEventArgs.Y = evnt.Y;
             touchEventArgs.State = FingerState.Down;
 
-            var idx = fingerIdToIndex[evnt.FingerID];
-            var finger = fingers[idx];
-            finger.OnFingerDown(touchEventArgs);
+            if (fingerIdToIndex.TryGetValue(evnt.FingerID, out var idx))
+            {
+                fingers[idx].OnFingerDown(touchEventArgs);
+            }
 
             TouchDown?.Invoke(this, touchEventArgs);
             return (this, touchEventArgs);
@@ -128,9 +130,10 @@
             touchMotionEventArgs.Dx = evnt.Dx;
             touchMotionEventArgs.Dy = evnt.Dy;
 
-            var idx = fingerIdToIndex[evnt.FingerID];
-            var finger = fingers[idx];
-            finger.OnFingerMotion(touchMotionEventArgs);
+            if (fingerIdToIndex.TryGetValue(evnt.FingerID, out var idx))
+            {
+                fingers[idx].OnFingerMotion(touchMotionEventArgs);
+            }
 
             TouchMotion?.Invoke(this, touchMotionEventArgs);
             return (this, touchMotionEventArgs);

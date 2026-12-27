@@ -479,7 +479,7 @@
             return materialData;
         }
 
-        public static MaterialData GetMaterial(AssetRef assetRef, ILogger logger)
+        public static MaterialData GetMaterial(AssetRef assetRef, Logger logger)
         {
             if (assetRef == AssetRef.Empty)
             {

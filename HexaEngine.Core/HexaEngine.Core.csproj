@@ -16,8 +16,8 @@
 		<IsAotCompatible>true</IsAotCompatible>
 
 		<PackageId>HexaEngine.Core</PackageId>
-		<AssemblyVersion>1.0.0.2</AssemblyVersion>
-		<PackageVersion>1.0.0.2</PackageVersion>
+		<AssemblyVersion>1.0.0.3</AssemblyVersion>
+		<PackageVersion>1.0.0.3</PackageVersion>
 		<Description>HexaEngine.Core is the core module of the HexaEngine game engine. It provides the fundamental systems required for building high-performance, cross-platform 3D games and tools. This library implements low-level runtime features such as resource management, rendering interfaces, input handling, math utilities, scripting integration, and engine infrastructure.</Description>
 		<PackageTags>HexaEngine;game engine;engine core;graphics;rendering;3D;C#;dotnet;cross-platform;runtime;math;input;ImGui;SDL;shader;systems</PackageTags>
 		<Authors>Juna Meinhold</Authors>
@@ -60,7 +60,7 @@
 		<PackageReference Include="Hexa.NET.ImNodes" Version="3.1.0-experimental" />
 		<PackageReference Include="Hexa.NET.ImPlot" Version="3.1.0-experimental" />
 		<PackageReference Include="Hexa.NET.ImGui.Backends.SDL3" Version="3.1.0-experimental" />
-		<PackageReference Include="Hexa.NET.SDL3" Version="1.2.16" />
+		<PackageReference Include="Hexa.NET.SDL3" Version="1.2.17" />
 
 		<PackageReference Include="Hexa.NET.Assimp" Version="1.0.3" />
 		<PackageReference Include="Hexa.NET.Shaderc" Version="1.0.0" />
@@ -74,12 +74,8 @@
 		<PackageReference Include="Hexa.NET.Math" Version="2.0.8" />
 		<PackageReference Include="Hexa.NET.Utilities" Version="2.2.12" />
 		<PackageReference Include="Hexa.NET.DebugDraw" Version="2.3.2" />
-		<PackageReference Include="Hexa.NET.Logging" Version="2.0.0" />
+		<PackageReference Include="Hexa.NET.Logging" Version="2.1.0" />
 		<PackageReference Include="HexaGen.Runtime" Version="1.1.24" />
-
-		<PackageReference Include="System.Net.Http" Version="4.3.4" />
-		<PackageReference Include="System.Text.Json" Version="10.0.1" />
-		<PackageReference Include="System.Text.RegularExpressions" Version="4.3.1" />
 	</ItemGroup>
 
 	<ItemGroup>

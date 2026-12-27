@@ -23,7 +23,7 @@
     /// </summary>
     public unsafe class SdlWindow : IWindow
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(Sdl));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(Sdl));
 
         private readonly ShownEventArgs shownEventArgs = new();
         private readonly HiddenEventArgs hiddenEventArgs = new();
@@ -147,7 +147,7 @@
 
             var scale = SDL.GetDisplayContentScale(SDL.GetPrimaryDisplay());
 
-            window = SdlCheckError(SDL.CreateWindow(ptr, (int)(width * scale), (int)(height * scale), flags));
+            window = (SDLWindow*)SdlCheckError(SDL.CreateWindow(ptr, (int)(width * scale), (int)(height * scale), (ulong)flags));
 
             WindowID = SDL.GetWindowID(window).SdlThrowIf();
 
@@ -164,18 +164,18 @@
             y = rY;
 
             cursors = (SDLCursor**)AllocArray((uint)SDLSystemCursor.Count);
-            cursors[(int)CursorType.Arrow] = SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.Default));
-            cursors[(int)CursorType.IBeam] = SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.Text));
-            cursors[(int)CursorType.Wait] = SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.Wait));
-            cursors[(int)CursorType.Crosshair] = SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.Crosshair));
-            cursors[(int)CursorType.WaitArrow] = SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.Wait));
-            cursors[(int)CursorType.SizeNWSE] = SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.NwseResize));
-            cursors[(int)CursorType.SizeNESW] = SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.NeswResize));
-            cursors[(int)CursorType.SizeWE] = SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.EwResize));
-            cursors[(int)CursorType.SizeNS] = SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.NsResize));
-            cursors[(int)CursorType.SizeAll] = SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.Crosshair));
-            cursors[(int)CursorType.No] = SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.NotAllowed));
-            cursors[(int)CursorType.Hand] = SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.Pointer));
+            cursors[(int)CursorType.Arrow] = (SDLCursor*)SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.Default));
+            cursors[(int)CursorType.IBeam] = (SDLCursor*)SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.Text));
+            cursors[(int)CursorType.Wait] = (SDLCursor*)SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.Wait));
+            cursors[(int)CursorType.Crosshair] = (SDLCursor*)SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.Crosshair));
+            cursors[(int)CursorType.WaitArrow] = (SDLCursor*)SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.Wait));
+            cursors[(int)CursorType.SizeNWSE] = (SDLCursor*)SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.NwseResize));
+            cursors[(int)CursorType.SizeNESW] = (SDLCursor*)SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.NeswResize));
+            cursors[(int)CursorType.SizeWE] = (SDLCursor*)SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.EwResize));
+            cursors[(int)CursorType.SizeNS] = (SDLCursor*)SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.NsResize));
+            cursors[(int)CursorType.SizeAll] = (SDLCursor*)SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.Crosshair));
+            cursors[(int)CursorType.No] = (SDLCursor*)SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.NotAllowed));
+            cursors[(int)CursorType.Hand] = (SDLCursor*)SdlCheckError(SDL.CreateSystemCursor(SDLSystemCursor.Pointer));
 
             Viewport = new(0, 0, w, h, 0, 1);
             created = true;

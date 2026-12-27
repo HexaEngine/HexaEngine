@@ -53,7 +53,7 @@
 
     public static class ArtifactDatabase
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(ArtifactDatabase));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(ArtifactDatabase));
         private static readonly Lock _lock = new();
         private static readonly HashSet<Guid> importedSourceAssets = [];
         private static List<Artifact> artifacts = [];

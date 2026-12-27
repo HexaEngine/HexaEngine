@@ -5,7 +5,7 @@
 
     public static class LoggerExtensions
     {
-        public static void LogAndShowError(this ILogger logger, string errorMessage, Exception ex)
+        public static void LogAndShowError(this Logger logger, string errorMessage, Exception ex)
         {
             logger.Error(errorMessage);
             logger.Log(ex);

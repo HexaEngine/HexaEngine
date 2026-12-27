@@ -22,7 +22,7 @@ namespace HexaEngine.D3D11
 
     public class ShaderCompiler
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(ShaderCompiler));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(ShaderCompiler));
 
         public static unsafe bool Compile(string source, ShaderMacro[] macros, string entryPoint, string sourceName, string basePath, string profile, out Blob? shaderBlob, out string? error)
         {

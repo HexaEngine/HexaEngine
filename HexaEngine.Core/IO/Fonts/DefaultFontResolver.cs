@@ -8,7 +8,7 @@
 
     public class DefaultFontResolver : IFontResolver
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(DefaultFontResolver));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(DefaultFontResolver));
 
         private readonly FTLibrary library;
         private readonly List<FontFamily> fontFamilies = [];

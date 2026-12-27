@@ -17,7 +17,7 @@
         /// <param name="data">The mesh data to be simplified.</param>
         /// <param name="j"></param>
         /// <param name="logger"></param>
-        public static MeshLODData Simplify(MeshLODData data, int j, ILogger logger)
+        public static MeshLODData Simplify(MeshLODData data, int j, Logger logger)
         {
             Mesh mesh;
             mesh = new(data.Positions, data.Indices);

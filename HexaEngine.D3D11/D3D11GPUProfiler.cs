@@ -7,7 +7,7 @@
 
     public class D3D11GPUProfiler : IGPUProfiler
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(D3D11));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(D3D11));
         private readonly ComPtr<ID3D11Device5> device;
         private readonly ComPtr<ID3D11DeviceContext4> deviceContext;
         private readonly List<string> blockNames = new();

@@ -53,7 +53,7 @@ namespace HexaEngine.Core.MeshDecimator.Algorithms
     /// </summary>
     public sealed class FastQuadricMeshSimplification : DecimationAlgorithm
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(FastQuadricMeshSimplification));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(FastQuadricMeshSimplification));
 
         private const double DoubleEpsilon = 1.0E-3;
 

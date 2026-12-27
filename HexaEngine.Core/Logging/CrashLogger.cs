@@ -24,7 +24,7 @@
         private static Task task;
 #nullable restore
 
-        private static readonly ILogger logger = LoggerFactory.GetLogger(nameof(CrashLogger));
+        private static readonly Logger logger = LoggerFactory.GetLogger(nameof(CrashLogger));
 
         /// <summary>
         /// Initializes the CrashLogger, setting up crash handling and logging.

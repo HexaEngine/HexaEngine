@@ -15,7 +15,8 @@
             AiPostProcessSteps.Triangulate |
             AiPostProcessSteps.FindInstances |
             AiPostProcessSteps.LimitBoneWeights |
-            AiPostProcessSteps.RemoveRedundantMaterials;
+            AiPostProcessSteps.RemoveRedundantMaterials |
+            AiPostProcessSteps.PopulateArmatureData;
 
         [JsonIgnore]
         [EditorProperty("Optimize Meshes")]

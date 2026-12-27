@@ -72,7 +72,7 @@
 
     public static class SourceAssetsDatabase
     {
-        private static readonly ILogger logger = LoggerFactory.GetLogger(nameof(SourceAssetsDatabase));
+        private static readonly Logger logger = LoggerFactory.GetLogger(nameof(SourceAssetsDatabase));
         private static readonly object _lock = new();
         private static string rootFolder = null!;
         private static string rootAssetsFolder = null!;

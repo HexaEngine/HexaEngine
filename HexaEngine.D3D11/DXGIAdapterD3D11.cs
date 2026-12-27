@@ -94,8 +94,8 @@
             };
         }
 
-        private static readonly ILogger D3D11Logger = LoggerFactory.GetLogger(nameof(D3D11));
-        private static readonly ILogger DXGILogger = LoggerFactory.GetLogger(nameof(DXGI));
+        private static readonly Logger D3D11Logger = LoggerFactory.GetLogger(nameof(D3D11));
+        private static readonly Logger DXGILogger = LoggerFactory.GetLogger(nameof(DXGI));
 
         public void PumpDebugMessages()
         {
