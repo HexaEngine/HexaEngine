@@ -7,7 +7,7 @@
 
     public class AnimationManager : IDisposable
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(AnimationManager));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(AnimationManager));
         private readonly List<AnimationLibrary> libraries = new();
         private readonly Dictionary<string, AnimationLibrary> pathToLib = new();
 
@@ -49,39 +49,6 @@
                 animations.Clear();
                 animationToLib.Clear();
             }
-        }
-
-        public AnimationLibrary Load(string path)
-        {
-            AnimationLibrary? library;
-            lock (_lock)
-            {
-                if (pathToLib.TryGetValue(path, out library))
-                {
-                    return library;
-                }
-
-                if (FileSystem.Exists(path))
-                {
-                    library = AnimationLibrary.Load(path);
-                }
-                else
-                {
-                    library = AnimationLibrary.Empty;
-                    Logger.Warn($"Warning couldn't find material library {path}");
-                }
-
-                libraries.Add(library);
-                pathToLib.Add(path, library);
-
-                for (int i = 0; i < library.Animations.Count; i++)
-                {
-                    animations.Add(library.Animations[i]);
-                    animationToLib.Add(library.Animations[i], library);
-                }
-            }
-
-            return library;
         }
 
         protected virtual void Dispose(bool disposing)

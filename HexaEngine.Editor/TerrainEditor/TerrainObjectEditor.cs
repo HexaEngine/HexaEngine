@@ -29,7 +29,7 @@ namespace HexaEngine.Editor.TerrainEditor
 
     public class TerrainObjectEditor : IObjectEditor
     {
-        internal static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(TerrainEditor));
+        internal static readonly Logger Logger = LoggerFactory.GetLogger(nameof(TerrainEditor));
         private IGraphicsPipelineState brushOverlay = null!;
         private ConstantBuffer<CBBrush> brushBuffer = null!;
         private ConstantBuffer<Matrix4x4> worldBuffer = null!;

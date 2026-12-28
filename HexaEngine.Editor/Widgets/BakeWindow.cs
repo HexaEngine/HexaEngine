@@ -14,7 +14,7 @@
 
     public class BakeWindow : EditorWindow
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger("Baking");
+        private static readonly Logger Logger = LoggerFactory.GetLogger("Baking");
         private MeshBaker2 baker = null!;
         private Task? task;
         private CancellationTokenSource cancellationToken = new();

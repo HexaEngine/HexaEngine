@@ -15,7 +15,7 @@
 
     public static class SceneManager
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(SceneManager));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(SceneManager));
         private static readonly object _lock = new();
         private static readonly SemaphoreSlim semaphore = new(1);
 

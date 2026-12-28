@@ -22,7 +22,7 @@
         private readonly ReusableFileStream stream;
         private readonly ModelFile modelFile;
         private readonly MaterialAssetMapper materialMapper;
-        private readonly ILogger logger;
+        private readonly Logger logger;
 
         private readonly Node[] nodes;
         private readonly Mesh[] meshes;
@@ -40,7 +40,7 @@
 
         private bool disposedValue;
 
-        public Model(ReusableFileStream stream, MaterialAssetMapper materialMapper, ILogger logger)
+        public Model(ReusableFileStream stream, MaterialAssetMapper materialMapper, Logger logger)
         {
             this.stream = stream;
             this.materialMapper = materialMapper;

@@ -13,7 +13,7 @@
     {
         private readonly ConcurrentQueue<IDispatcherTask> invokes = new();
 
-        private static readonly ILogger logger = LoggerFactory.GetLogger(nameof(SceneDispatcher));
+        private static readonly Logger logger = LoggerFactory.GetLogger(nameof(SceneDispatcher));
         private long timeBudget = long.MaxValue;
 
         public interface IDispatcherTask

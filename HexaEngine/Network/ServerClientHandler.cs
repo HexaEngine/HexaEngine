@@ -9,7 +9,7 @@
 
     public class ServerClientHandler : IDisposable
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(ServerClientHandler));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(ServerClientHandler));
 
         private readonly HexaProtoHandler handler;
         private readonly CancellationTokenSource receiveTaskCancellation = new();

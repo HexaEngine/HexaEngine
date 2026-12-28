@@ -10,7 +10,7 @@
 
     public class LogQueue
     {
-        private readonly ILogger logger;
+        private readonly Logger logger;
         private readonly int maxMessages;
         private readonly ConsoleMessage[] messages;
         private int head;
@@ -18,7 +18,7 @@
         private int count;
         private readonly SemaphoreSlim semaphore = new(1);
 
-        public LogQueue(ILogger logger, int maxMessages = 8192)
+        public LogQueue(Logger logger, int maxMessages = 8192)
         {
             this.logger = logger;
             this.maxMessages = maxMessages;
@@ -80,7 +80,7 @@
 
     public class OutputLogWriter : ILogWriter
     {
-        private readonly Dictionary<ILogger, LogQueue> loggerToQueue = [];
+        private readonly Dictionary<Logger, LogQueue> loggerToQueue = [];
         private readonly List<LogQueue> queues = [];
         private readonly SemaphoreSlim semaphore = new(1);
 
@@ -96,7 +96,7 @@
             semaphore.Release();
         }
 
-        private LogQueue GetOrCreateQueue(ILogger logger)
+        private LogQueue GetOrCreateQueue(Logger logger)
         {
             semaphore.Wait();
             if (!loggerToQueue.TryGetValue(logger, out var queue))
@@ -109,7 +109,7 @@
             return queue;
         }
 
-        private async ValueTask<LogQueue> GetOrCreateQueueAsync(ILogger logger)
+        private async ValueTask<LogQueue> GetOrCreateQueueAsync(Logger logger)
         {
             await semaphore.WaitAsync();
             if (!loggerToQueue.TryGetValue(logger, out var queue))

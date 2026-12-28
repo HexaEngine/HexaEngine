@@ -54,7 +54,7 @@
             return default;
         }
 
-        public MaterialData GetMaterial(string data, ILogger logger)
+        public MaterialData GetMaterial(string data, Logger logger)
         {
             var mapping = Find(data);
             if (mapping.Material == AssetRef.Empty)

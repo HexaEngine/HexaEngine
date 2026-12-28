@@ -68,13 +68,6 @@
       <BuildType Solution="RelWithDebInfo|*" Project="Debug" />
       <BuildType Solution="TraceLeak|*" Project="Release" />
     </Project>
-    <Project Path="HexaEngine.OpenAL/HexaEngine.OpenAL.csproj">
-      <BuildType Solution="MinSizeRel|Any CPU" Project="Debug" />
-      <BuildType Solution="MinSizeRel|x64" Project="Release" />
-      <BuildType Solution="RelWithDebInfo|Any CPU" Project="Release" />
-      <BuildType Solution="RelWithDebInfo|x64" Project="TraceLeak" />
-      <Platform Solution="*|x64" Project="x64" />
-    </Project>
     <Project Path="HexaEngine.Vulkan/HexaEngine.Vulkan.csproj">
       <BuildType Solution="MinSizeRel|Any CPU" Project="Debug" />
       <BuildType Solution="MinSizeRel|x64" Project="Release" />

@@ -20,7 +20,7 @@
 
     public static class ProjectManager
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(ProjectManager));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(ProjectManager));
         private static bool loaded;
         private static FileSystemWatcher? watcher;
         private static bool scriptProjectChanged;
@@ -42,7 +42,6 @@
             ReferencedAssemblyNames.Add("HexaEngine.D3D12, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null");
             ReferencedAssemblyNames.Add("HexaEngine.Vulkan, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null");
             ReferencedAssemblyNames.Add("HexaEngine.MiniAudio, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null");
-            //ReferencedAssemblyNames.Add("HexaEngine.OpenAL, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null");
             //ReferencedAssemblyNames.Add("HexaEngine.XAudio, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null");
             foreach (string name in ReferencedAssemblyNames)
             {
@@ -539,7 +538,7 @@
             scriptProjectChanged = true;
         }
 
-        private static readonly ILogger BuildLogger = LoggerFactory.GetLogger("Build");
+        private static readonly Logger BuildLogger = LoggerFactory.GetLogger("Build");
 
         private static void AnalyseLog(string message)
         {
@@ -698,7 +697,6 @@
                 Path.GetFullPath("HexaEngine.D3D12.dll"),
                 Path.GetFullPath("HexaEngine.Vulkan.dll"),
                 Path.GetFullPath("HexaEngine.OpenGL.dll"),
-                Path.GetFullPath("HexaEngine.OpenAL.dll"),
                 Path.GetFullPath("HexaEngine.XAudio.dll"),
                 Path.GetFullPath("Silk.NET.Core.dll")));
             if (settings.RuntimeIdentifier?.Contains("win") ?? false)

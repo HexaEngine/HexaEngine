@@ -9,7 +9,7 @@
 
     public class Client : INetwork
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(Client));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(Client));
         private readonly HexaProtoClient client;
         private readonly CancellationTokenSource receiveTaskCancellation = new();
         private Task? receiveTask;

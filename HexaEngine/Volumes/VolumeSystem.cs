@@ -103,7 +103,7 @@
 
     public class VolumeSystem : ISceneSystem
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(VolumeSystem));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(VolumeSystem));
         private PostProcessingManager postManager = null!;
         private readonly ObjectTypeQuery<Volume> volumes = new();
         private Volume? activeVolume;

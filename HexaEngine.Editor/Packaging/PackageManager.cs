@@ -5,7 +5,7 @@
 
     public class PackageManager
     {
-        internal static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(PackageManager));
+        internal static readonly Logger Logger = LoggerFactory.GetLogger(nameof(PackageManager));
         private readonly List<IPackageSource> packageSources;
         private readonly PackageResolver resolver;
         private readonly PackageCache cache;

@@ -12,7 +12,7 @@
 
     public unsafe class ShaderCompiler
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(ShaderCompiler));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(ShaderCompiler));
 
         private static Guid CLSID_DxcUtils = new(0x6245d6af, 0x66e0, 0x48fd, 0x80, 0xb4, 0x4d, 0x27, 0x17, 0x96, 0x74, 0x8c);
         private static Guid CLSID_DxcCompiler = new(0x73e22d93, 0xe6ce, 0x47f3, 0xb5, 0xbf, 0xf0, 0x66, 0x4f, 0x39, 0xc1, 0xb0);

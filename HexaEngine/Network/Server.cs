@@ -6,7 +6,7 @@
 
     public class Server : INetwork
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(Server));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(Server));
         private readonly HexaProtoServer server;
         private Task acceptTask = null!;
         private bool running = true;

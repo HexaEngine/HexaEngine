@@ -58,7 +58,6 @@
 		<TrimmerRootAssembly Include="HexaEngine.Core" />
 		<TrimmerRootAssembly Include="HexaEngine.D3D11" />
 		<TrimmerRootAssembly Include="HexaEngine.D3D12" />
-		<TrimmerRootAssembly Include="HexaEngine.OpenAL" />
 		<TrimmerRootAssembly Include="HexaEngine.OpenGL" />
 		<TrimmerRootAssembly Include="HexaEngine.Vulkan" />
 		<TrimmerRootAssembly Include="HexaEngine.XAudio" />

@@ -421,6 +421,16 @@
             throw new NotImplementedException();
         }
 
+        public void BeginDraw(BeginDrawDesc desc)
+        {
+            throw new NotImplementedException();
+        }
+
+        public void UpdateSubresource(IResource resource, int destSubresource, Box? box, MappedSubresource subresource)
+        {
+            throw new NotImplementedException();
+        }
+
         public void UpdateSubresource(IResource resource, int destSubresource, MappedSubresource subresource)
         {
             throw new NotImplementedException();

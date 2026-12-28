@@ -27,7 +27,7 @@ namespace Editor
     /// </summary>
     public sealed class EditorWindow : Window
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(Editor));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(Editor));
         private ImGuiManager imGuiRenderer;
         private Task initEditorTask;
         private bool editorInitialized;

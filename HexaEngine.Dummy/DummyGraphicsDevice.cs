@@ -1,6 +1,6 @@
 ﻿namespace HexaEngine.Dummy
 {
-    using Hexa.NET.SDL2;
+    using Hexa.NET.SDL3;
     using HexaEngine.Core.Graphics;
     using HexaEngine.Core.Windows;
     using System;
@@ -54,7 +54,7 @@
             throw new NotImplementedException();
         }
 
-        public IComputePipelineState CreateComputePipelineState(IComputePipeline pipeline, [CallerFilePath] string filename = "", [CallerLineNumber] int line = 0)
+        public IComputePipelineState CreateComputePipelineState(IComputePipeline pipeline, ComputePipelineStateDesc desc, [CallerFilePath] string filename = "", [CallerLineNumber] int line = 0)
         {
             throw new NotImplementedException();
         }

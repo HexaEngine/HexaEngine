@@ -10,7 +10,7 @@
 
     public static class ScriptAssemblyManager
     {
-        private static readonly ILogger Logger = LoggerFactory.GetLogger(nameof(ScriptAssemblyManager));
+        private static readonly Logger Logger = LoggerFactory.GetLogger(nameof(ScriptAssemblyManager));
         private static AssemblyLoadContext assemblyLoadContext;
         private static readonly List<Assembly> assemblies = new();
         private static readonly Dictionary<Guid, Type> _typeCache = new();

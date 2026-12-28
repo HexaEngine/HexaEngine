@@ -8,7 +8,7 @@
 
     public class Tool : ITool
     {
-        private readonly ILogger logger;
+        private readonly Logger logger;
         private readonly string name;
         private readonly string filter;
         private readonly Action<string> open;

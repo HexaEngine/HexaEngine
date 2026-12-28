@@ -14,7 +14,7 @@
 
         public ShaderMacro[]? Macros { get; set; }
 
-        public ComputePipelineDesc Desc { get; }
+        public ComputePipelineDescEx Desc { get; }
 
         public bool IsInitialized { get; }
 

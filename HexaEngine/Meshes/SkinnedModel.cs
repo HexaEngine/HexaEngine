@@ -15,7 +15,7 @@
         private readonly Stream stream;
         private readonly ModelFile modelFile;
         private readonly MaterialAssetMapper materialAssets;
-        private readonly ILogger logger;
+        private readonly Logger logger;
 
         private Node[] nodes;
         private Mesh[] meshes;
@@ -35,7 +35,7 @@
         private bool loaded;
         private bool disposedValue;
 
-        public SkinnedModel(Stream stream, MaterialAssetMapper materialAssets, ILogger logger)
+        public SkinnedModel(Stream stream, MaterialAssetMapper materialAssets, Logger logger)
         {
             this.stream = stream;
             this.materialAssets = materialAssets;
