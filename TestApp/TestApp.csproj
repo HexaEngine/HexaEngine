@@ -527,4 +527,13 @@
 	</ItemGroup>
 
 
+	<!-- MagicPhysX 1.0.0 picks the native folder by OS architecture, so x64 builds running on ARM64 Windows load from win-arm64. -->
+	<ItemGroup Condition="'$(Platform)' == 'x64'">
+		<Content Include="..\native\win-x64\libmagicphysx.dll">
+			<Link>runtimes\win-arm64\native\libmagicphysx.dll</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+			<Visible>false</Visible>
+		</Content>
+	</ItemGroup>
 </Project>
