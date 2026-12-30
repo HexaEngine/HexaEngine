@@ -48,6 +48,20 @@
             return Execute(parameter);
         }
 
+        public static string New(DotnetTemplate template, string outputPath, string name, string framework)
+        {
+            string parameter = $"new {template.ToString().ToLower()} -o \"{outputPath}\" -n \"{name}\" --framework {framework}";
+            return Execute(parameter);
+        }
+
+        /// <summary>
+        /// Creates a new XML based solution file (<c>.slnx</c>) named <paramref name="name"/> in <paramref name="outputPath"/>.
+        /// </summary>
+        public static string NewSolution(string outputPath, string name)
+        {
+            return Execute($"new sln -o \"{outputPath}\" -n \"{name}\" --format slnx");
+        }
+
         public static string Sln(SlnCommand command, string solutionPath, string projectPath)
         {
             string parameter = $"sln \"{solutionPath}\" {command.ToString().ToLower()} \"{projectPath}\"";

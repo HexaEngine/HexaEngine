@@ -11,7 +11,6 @@
     public class Animator : Component
     {
         private bool playing;
-        private bool isDirty = true;
 
         private readonly List<AnimatorParameter> parameters = [];
         private readonly Dictionary<string, AnimatorParameter> nameToParameter = [];
@@ -21,12 +20,8 @@
         private Animation? currentAnimation;
         private DateTime transitionStart;
         private DateTime transitionEnd;
-        private readonly AnimatorStateMachine stateMachine = new();
 
         private SkinnedMeshRendererComponent? renderer;
-
-        [JsonIgnore]
-        public AnimatorStateMachine StateMachine => stateMachine;
 
         public event Action<Animation>? Playing;
 
@@ -59,14 +54,12 @@
             parameters.Add(parameter);
             nameToParameter.Add(parameter.Name, parameter);
             parameter.Value = parameter.DefaultValue;
-            isDirty = true;
         }
 
         public void RemoveParameter(AnimatorParameter parameter)
         {
             nameToParameter.Remove(parameter.Name);
             parameters.Remove(parameter);
-            isDirty = true;
         }
 
         public void SetFloat(string name, float value)
@@ -82,7 +75,6 @@
             }
 
             parameter.Value = value;
-            isDirty = true;
         }
 
         public void SetInt(string name, int value)
@@ -98,7 +90,6 @@
             }
 
             parameter.Value = value;
-            isDirty = true;
         }
 
         public void SetBool(string name, bool value)
@@ -114,7 +105,6 @@
             }
 
             parameter.Value = value;
-            isDirty = true;
         }
 
         public void Trigger(string name)
@@ -130,7 +120,6 @@
             }
 
             parameter.Value = true;
-            isDirty = true;
         }
 
         public float GetFloat(string name)
@@ -213,8 +202,6 @@
         public override void Awake()
         {
             renderer = GameObject.GetComponent<SkinnedMeshRendererComponent>();
-            stateMachine.Transition += Transition;
-            stateMachine.StateChanged += StateChanged;
         }
 
         public override void Destroy()
@@ -242,31 +229,11 @@
             playing = false;
         }
 
-        private void Transition(AnimatorTransition obj)
-        {
-            transitionStart = DateTime.Now;
-            transitionEnd = transitionStart + TimeSpan.FromSeconds(obj.Transition.Duration);
-        }
-
-        private void StateChanged(AnimatorState obj)
-        {
-            lastAnimation = currentAnimation;
-            currentAnimation = (Animation)obj.Motion;
-            currentAnimation.Reset();
-            playing = true;
-            Playing?.Invoke(currentAnimation);
-        }
-
         public void Update(float deltaTime)
         {
             if (!playing)
             {
                 return;
-            }
-
-            if (isDirty)
-            {
-                stateMachine.UpdateState(parameters);
             }
 
             if (currentAnimation == null)

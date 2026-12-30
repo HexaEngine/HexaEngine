@@ -45,7 +45,7 @@
                 }
             }));
 
-            AddTool(new Tool("Text Editor", ".txt|.cs|.c|.cpp|.h|.hpp|.hlsl|.glsl|.hlsli|.svg|.sln|.csproj|.gitignore|.md", path =>
+            AddTool(new Tool("Text Editor", ".txt|.cs|.c|.cpp|.h|.hpp|.hlsl|.glsl|.hlsli|.svg|.sln|.slnx|.csproj|.gitignore|.md", path =>
             {
                 if (WindowManager.TryGetWindow<TextEditorWindow>(out var textEditorWindow))
                 {

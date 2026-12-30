@@ -17,6 +17,7 @@
     using System.IO;
     using System.Linq;
     using System.Reflection;
+    using System.Xml.Linq;
 
     public static class ProjectManager
     {
@@ -27,6 +28,10 @@
         private static bool scriptProjectBuildFailed;
 
         private static readonly SemaphoreSlim semaphore = new(1);
+
+        // Script assemblies are loaded into the editor process, so they must not target a newer runtime than it.
+        private const int TargetFrameworkVersion = 10;
+        private static readonly string TargetFramework = $"net{TargetFrameworkVersion}.0";
 
         public static readonly List<string> ReferencedAssemblyNames = [];
 
@@ -255,17 +260,38 @@
             return projectFilePath;
         }
 
+        private static string GetSolutionPath(string projectFolder)
+        {
+            return Path.Combine(projectFolder, $"{Path.GetFileName(projectFolder)}.slnx");
+        }
+
+        private static string GetScriptProjectPath(string projectFolder)
+        {
+            string solutionName = Path.GetFileName(projectFolder);
+            return Path.Combine(projectFolder, solutionName, $"{solutionName}.csproj");
+        }
+
         private static void GenerateSolution(string path)
         {
             string solutionName = Path.GetFileName(path);
-            string solutionPath = Path.Combine(path, solutionName + ".sln");
-            Dotnet.New(DotnetTemplate.Sln, path, solutionName);
-            Dotnet.New(DotnetTemplate.Classlib, Path.Combine(path, solutionName));
-            string projectPath = Path.Combine(path, solutionName, $"{solutionName}.csproj");
-            string projectFilePath = Path.Combine(path, solutionName, $"{solutionName}.csproj");
+            string solutionPath = GetSolutionPath(path);
+            string projectPath = GetScriptProjectPath(path);
+            Dotnet.NewSolution(path, solutionName);
+            Dotnet.New(DotnetTemplate.Classlib, Path.Combine(path, solutionName), solutionName, TargetFramework);
             Dotnet.Sln(SlnCommand.Add, solutionPath, projectPath);
-            Dotnet.AddDlls(projectFilePath, ReferencedAssemblies.ConvertAll(x => x.Location));
+
+            if (!SolutionHasProjects(solutionPath))
+            {
+                throw new InvalidOperationException($"Failed to generate solution '{solutionPath}'.");
+            }
+
+            Dotnet.AddDlls(projectPath, ReferencedAssemblies.ConvertAll(x => x.Location));
             Dotnet.AddPackage("HexaEngine.Analyzers");
+        }
+
+        private static bool SolutionHasProjects(string solutionPath)
+        {
+            return File.Exists(solutionPath) && XDocument.Load(solutionPath).Descendants("Project").Any();
         }
 
         public static void SaveProjectFile()
@@ -289,7 +315,7 @@
             }
 
             string? solutionName = Path.GetFileName(CurrentProjectFolder);
-            string solutionPath = Path.Combine(CurrentProjectFolder, solutionName + ".sln");
+            string solutionPath = GetSolutionPath(CurrentProjectFolder);
 
             ProcessStartInfo psi = new();
             switch (EditorConfig.Default.ExternalTextEditorType)
@@ -362,7 +388,7 @@
             }
 
             string solutionName = Path.GetFileName(CurrentProjectFolder);
-            string solutionPath = Path.Combine(CurrentProjectFolder, solutionName + ".sln");
+            string solutionPath = GetSolutionPath(CurrentProjectFolder);
 
             ProcessStartInfo psi = new();
 
@@ -623,7 +649,7 @@
             string scriptPublishPath = Path.Combine(scriptProjPath, "bin", "Publish");
             PublishOptions scriptPublishOptions = new()
             {
-                Framework = "net9.0",
+                Framework = TargetFramework,
                 Profile = settings.Profile,
                 RuntimeIdentifer = settings.RuntimeIdentifier,
                 PublishReadyToRun = false,
@@ -688,7 +714,7 @@
                 Directory.Delete(appTempPath, true);
             }
             Directory.CreateDirectory(appTempPath);
-            Logger.Log(Dotnet.New(DotnetTemplate.Console, appTempPath, solutionName));
+            Logger.Log(Dotnet.New(DotnetTemplate.Console, appTempPath, solutionName, TargetFramework));
             Logger.Log(Dotnet.AddDlls(appTempProjPath,
                 Path.GetFullPath("HexaEngine.dll"),
                 Path.GetFullPath("HexaEngine.Core.dll"),
@@ -707,7 +733,7 @@
             File.WriteAllText(appTempProgramPath, PublishProgram);
             PublishOptions appPublishOptions = new()
             {
-                Framework = "net9.0",
+                Framework = TargetFramework,
                 Profile = settings.Profile,
                 RuntimeIdentifer = settings.RuntimeIdentifier,
                 PublishReadyToRun = settings.ReadyToRun,
